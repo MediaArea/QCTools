@@ -2,61 +2,64 @@ name: qctools
 
 on: [push, pull_request]
 
+env:
+  QWT_URL: https://sourceforge.net/projects/qwt/files/qwt/6.3.0/qwt-6.3.0.tar.bz2
+
 jobs:
 
   build-macos-brew:
     runs-on: macos-15
 
     steps:
-    - uses: actions/checkout@v5
-      with:
-        fetch-depth: 1
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
 
-    - name: Checkout submodules
-      shell: bash
-      run: |
-        set -x
-        GIT_PATH=https://github.com/.extraheader
-        AUTH_HEADER="$(git config --local --get http.$GIT_PATH)"
-        git submodule sync --recursive
-        git -c "http.extraheader=$AUTH_HEADER" \
-            -c protocol.version=2 \
-            submodule update --init --force --recursive --remote --depth=1
-        git -C Project/QtCreator/qctools-QtAVPlayer apply -p2 "$PWD"/Project/BuildAllFromSource/qtavplayer-*.patch
+      - name: Checkout submodules
+        shell: bash
+        run: |
+          set -x
+          GIT_PATH=https://github.com/.extraheader
+          AUTH_HEADER="$(git config --local --get http.$GIT_PATH)"
+          git submodule sync --recursive
+          git -c "http.extraheader=$AUTH_HEADER" \
+              -c protocol.version=2 \
+              submodule update --init --force --recursive --remote --depth=1
+          git -C Project/QtCreator/qctools-QtAVPlayer apply -p2 "$PWD"/Project/BuildAllFromSource/qtavplayer-*.patch
 
 
-    - name: Install dependencies
-      run: |
-        brew install pkg-config ffmpeg@9 qt@5
+      - name: Install dependencies
+        run: |
+          brew install pkg-config ffmpeg@9 qt@5
 
-    - name: Install qwt-qt5
-      run: |
-        brew tap-new --no-git local/qwt
-        curl -fL https://raw.githubusercontent.com/Homebrew/homebrew-core/56cd02e96876d1fb5b9ae951d605585fe8d614de/Formula/qwt.rb -o "$(brew --repository local/qwt)/Formula/qwt.rb"
-        sed -i '' '/^  bottle do/,/^  end/d' "$(brew --repository local/qwt)/Formula/qwt.rb"
-        sed -i '' '/spec << "-arm64"/d' "$(brew --repository local/qwt)/Formula/qwt.rb" # macx-clang-arm64 spec no longer exists
-        HOMEBREW_NO_AUTO_UPDATE=1 brew install local/qwt/qwt
+      - name: Install qwt-qt5
+        run: |
+          brew tap-new --no-git local/qwt
+          curl -fL https://raw.githubusercontent.com/Homebrew/homebrew-core/56cd02e96876d1fb5b9ae951d605585fe8d614de/Formula/qwt.rb -o "$(brew --repository local/qwt)/Formula/qwt.rb"
+          sed -i '' '/^  bottle do/,/^  end/d' "$(brew --repository local/qwt)/Formula/qwt.rb"
+          sed -i '' '/spec << "-arm64"/d' "$(brew --repository local/qwt)/Formula/qwt.rb" # macx-clang-arm64 spec no longer exists
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install local/qwt/qwt
 
-    - name: Set Qt5 environment path
-      run: |
-        echo `brew --prefix qt@5`/bin >> $GITHUB_PATH
+      - name: Set Qt5 environment path
+        run: |
+          echo `brew --prefix qt@5`/bin >> $GITHUB_PATH
 
-    - name: Check Qt install
-      run: |
-        qmake -v
+      - name: Check Qt install
+        run: |
+          qmake -v
 
-    - name: Build QCTools
-      env:
-        USE_BREW: true
-      run: |
-        cd Project/QtCreator
-        sed -i '' 's/std::atomic_bool abortRequest = false;/std::atomic_bool abortRequest{false};/g' qctools-QtAVPlayer/src/QtAVPlayer/qavdemuxer.cpp || true # temporary fix
-        sed -i '' 's/std::atomic_bool m_abort = false;/std::atomic_bool m_abort{false};/g' qctools-QtAVPlayer/src/QtAVPlayer/qavformatcontext_p.h || true # temporary fix
-        mkdir build
-        cd build
-        export PKG_CONFIG_PATH="/opt/homebrew/opt/ffmpeg@9/lib/pkgconfig"
-        qmake ..
-        make -j4
+      - name: Build QCTools
+        env:
+          USE_BREW: true
+        run: |
+          cd Project/QtCreator
+          sed -i '' 's/std::atomic_bool abortRequest = false;/std::atomic_bool abortRequest{false};/g' qctools-QtAVPlayer/src/QtAVPlayer/qavdemuxer.cpp || true # temporary fix
+          sed -i '' 's/std::atomic_bool m_abort = false;/std::atomic_bool m_abort{false};/g' qctools-QtAVPlayer/src/QtAVPlayer/qavformatcontext_p.h || true # temporary fix
+          mkdir build
+          cd build
+          export PKG_CONFIG_PATH="/opt/homebrew/opt/ffmpeg@9/lib/pkgconfig"
+          qmake ..
+          make -j4
 
   build-macos-brew-Qt6:
     runs-on: macos-latest
@@ -134,19 +137,15 @@ jobs:
       run: |
         echo `brew --prefix qt@5`/bin >> $GITHUB_PATH
 
-#    - name: Install Qt5
-#      uses: jurplel/install-qt-action@v4
-#      with:
-#        version: ${{ matrix.qt_version }}
-#        modules: ${{ matrix.qt_modules }}
-
     - name: Check Qt install
       run: |
         qmake -v
 
     - name: Build qwt
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl -fL "$QWT_URL" -o ../qwt.tar.bz2
+        mkdir -p ../qwt
+        tar xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         cd ../qwt
         qmake -r
         make -j4
@@ -215,7 +214,9 @@ jobs:
 
     - name: Build qwt
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl -fL "$QWT_URL" -o ../qwt.tar.bz2
+        mkdir -p ../qwt
+        tar xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         cd ../qwt
         sed -i '' 's/^QWT_CONFIG     += QwtOpenGL$/QWT_CONFIG     -= QwtOpenGL/g' qwtconfig.pri
         cat qwtconfig.pri
@@ -289,7 +290,9 @@ jobs:
 
     - name: Build qwt
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl -fL "$QWT_URL" -o ../qwt.tar.bz2
+        mkdir -p ../qwt
+        tar xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         cd ../qwt
         qmake -r
         make -j4
@@ -369,7 +372,9 @@ jobs:
 
     - name: Build qwt
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl -fL "$QWT_URL" -o ../qwt.tar.bz2
+        mkdir -p ../qwt
+        tar xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         cd ../qwt
         qmake -r
         make -j4
@@ -453,7 +458,9 @@ jobs:
     - name: Download and configure qwt
       shell: bash
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl -fL "$QWT_URL" -o ../qwt.tar.bz2
+        mkdir -p ../qwt
+        tar xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         cp .github/workflows/qwtconfig.pri ../qwt
         cd ../qwt
         qmake -r
@@ -534,7 +541,9 @@ jobs:
     - name: Download and configure qwt
       shell: bash
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl -fL "$QWT_URL" -o ../qwt.tar.bz2
+        mkdir -p ../qwt
+        tar xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         cp .github/workflows/qwtconfig.pri ../qwt
         cd ../qwt
         qmake -r
@@ -625,7 +634,9 @@ jobs:
 
     - name: Download and configure qwt
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl.exe -fL "$env:QWT_URL" -o ../qwt.tar.bz2
+        New-Item -ItemType Directory -Force -Path ../qwt | Out-Null
+        tar -xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         copy .github\workflows\qwtconfig.pri ..\qwt
         cd ../qwt
         qmake -r
@@ -710,7 +721,9 @@ jobs:
 
     - name: Download and configure qwt
       run: |
-        git clone --branch qwt-6.3 --depth 1 https://git.code.sf.net/p/qwt/git ../qwt
+        curl.exe -fL "$env:QWT_URL" -o ../qwt.tar.bz2
+        New-Item -ItemType Directory -Force -Path ../qwt | Out-Null
+        tar -xjf ../qwt.tar.bz2 --strip-components=1 -C ../qwt
         copy .github\workflows\qwtconfig.pri ..\qwt
         cd ../qwt
         qmake -r
