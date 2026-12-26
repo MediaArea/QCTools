@@ -160,10 +160,9 @@ public:
     QSize videoFrameSize() const;
 
     void specifyPosition(qint64 pos) {
-        if(prevPos != pos) {
-            prevPos = pos;
-            Q_EMIT positionChanged(prevPos);
-        }
+        // Not compared to the previous one, which is not updated by the seeks from the slider or from the graphs
+        prevPos = pos;
+        Q_EMIT positionChanged(prevPos);
     }
 
 Q_SIGNALS:
