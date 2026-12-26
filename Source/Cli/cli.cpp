@@ -715,7 +715,12 @@ int Cli::exec(QCoreApplication &a)
 
     std::cout << std::endl;
 
-    info = std::unique_ptr<FileInformation>(new FileInformation(signalServer.get(), input, filters, activeAllTracks, prefs.getActivePanels(), useQCvault.isEmpty() ? QString() : prefs.createQCvaultFileNameString(input), 0, hwAccelEnabled));
+    // Thumbnails and panels are in MKV reports only
+    auto activePanels = prefs.getActivePanels();
+    if(!mkvReport)
+        activePanels.clear();
+
+    info = std::unique_ptr<FileInformation>(new FileInformation(signalServer.get(), input, filters, activeAllTracks, activePanels, useQCvault.isEmpty() ? QString() : prefs.createQCvaultFileNameString(input), 0, hwAccelEnabled, mkvReport));
     info->setAutoCheckFileUploaded(false);
     info->setAutoUpload(false);
 

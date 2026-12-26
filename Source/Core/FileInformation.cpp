@@ -619,7 +619,8 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
                                   QMap<QString, std::tuple<QString, QString, QString, QString, int>> activePanels,
                                   const QString &QCvaultFileNamePrefix,
                                   int FrameCount,
-                                  bool HwAccelEnabled) :
+                                  bool HwAccelEnabled,
+                                  bool Thumbnails) :
     FileName(FileName_),
     ActiveFilters(ActiveFilters_),
     ActiveAllTracks(ActiveAllTracks_),
@@ -967,7 +968,7 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
         if(!Filters[1].empty() && !m_mediaParser->currentAudioStreams().empty())
             filters.append(QString("%1 [%2]").arg(QString::fromStdString(Filters[1])).arg(astats));
 
-        if(!m_mediaParser->currentVideoStreams().empty())
+        if(Thumbnails && !m_mediaParser->currentVideoStreams().empty())
             filters.append(QString("scale=72:72,format=rgb24 [%1]").arg(thumbnails));
 
         if(!StatsFromExternalData_IsOpen) {

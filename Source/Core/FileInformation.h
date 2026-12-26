@@ -63,7 +63,8 @@ public:
                                                              QMap<QString, std::tuple<QString, QString, QString, QString, int>> activePanels,
                                                              const QString &cacheFileNamePrefix,
                                                              int FrameCount=0,
-                                                             bool HwAccelEnabled=false);
+                                                             bool HwAccelEnabled=false,
+                                                             bool Thumbnails=true); // false: no thumbnail is made during the parsing
                                 ~FileInformation            ();
 
     // Parsing
