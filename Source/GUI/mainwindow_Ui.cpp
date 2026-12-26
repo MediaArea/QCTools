@@ -438,10 +438,6 @@ void MainWindow::configureZoom()
         }
 
         ui->actionGoTo->setEnabled(!Files.empty());
-        ui->actionExport_XmlGz_Prompt->setEnabled(!Files.empty());
-#ifndef MACSTORE
-        ui->actionExport_XmlGz_Sidecar->setEnabled(!Files.empty());
-#endif // !MACSTORE
         //ui->actionPrint->setEnabled(!Files.empty());
         return;
     }
@@ -450,10 +446,6 @@ void MainWindow::configureZoom()
     ui->actionZoomOut->setEnabled(true);
     ui->actionZoomIn->setEnabled( isPlotZoomable() );
     ui->actionGoTo->setEnabled(true);
-    ui->actionExport_XmlGz_Prompt->setEnabled(true);
-#ifndef MACSTORE
-    ui->actionExport_XmlGz_Sidecar->setEnabled(true);
-#endif // !MACSTORE
     //ui->actionPrint->setEnabled(true);
 }
 
