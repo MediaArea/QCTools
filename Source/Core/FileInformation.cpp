@@ -51,6 +51,7 @@ extern "C" {
 #include <zlib.h>
 #include <zconf.h>
 
+#include <atomic>
 #include <cmath>
 #include <string>
 #include <sstream>
@@ -318,7 +319,7 @@ bool isUnsignedAudioSampleFormat(int audioFormat)
 //***************************************************************************
 // Simultaneous parsing
 //***************************************************************************
-static int ActiveParsing_Count=0;
+static std::atomic<int> ActiveParsing_Count(0); // Changed by the thread of each player
 QString panelOutputPrefix = QString("panel_");
 
 void FileInformation::run()
