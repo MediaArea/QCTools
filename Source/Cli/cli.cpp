@@ -737,17 +737,26 @@ int Cli::exec(QCoreApplication &a)
         QObject::connect(&progressTimer, SIGNAL(timeout()), this, SLOT(updateParsingProgress()));
         progressTimer.start(500);
 
-        QObject::connect(info.get(), SIGNAL(parsingCompleted(bool)), &a, SLOT(quit()));
+        // parsed() is also true when the parsing is stopped by an error
+        bool parsingSucceeded = false;
+        auto parsingCompleted = QObject::connect(info.get(), &FileInformation::parsingCompleted, &a, [&](bool success) {
+            parsingSucceeded = success;
+            a.quit();
+        });
         info->startParse();
         a.exec();
+        QObject::disconnect(parsingCompleted);
 
         QObject::disconnect(&progressTimer, SIGNAL(timeout()), this, SLOT(updateParsingProgress()));
-        if(info->parsed())
+        if(parsingSucceeded)
             progress->setValue(100);
 
-        std::cout << std::endl << "analyzing " << (info->parsed() ? "completed" : "failed") << std::endl;
+        std::cout << std::endl << "analyzing " << (parsingSucceeded ? "completed" : "failed");
+        if(!parsingSucceeded && !info->parsingError().isEmpty())
+            std::cout << ": " << info->parsingError().toStdString();
+        std::cout << std::endl;
 
-        if(!info->parsed())
+        if(!parsingSucceeded)
             return ParsingFailure;
 
         // export

@@ -193,6 +193,7 @@ public:
     int index() const;
     void setIndex(int value);
     bool parsed() const;
+    QString parsingError() const; // Empty if the parsing is not stopped by an error
 
     void setExportFilters(const activefilters& exportFilters);
     bool commentsUpdated() const;
@@ -246,6 +247,7 @@ private:
     int m_index;
     QString m_exportFileName;
     std::atomic<bool> m_parsed;
+    QString m_parsingError;
 
     bool m_autoCheckFileUploaded;
     bool m_autoUpload;

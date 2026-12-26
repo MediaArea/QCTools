@@ -957,6 +957,10 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
         formatStats = new FormatStats(m_mediaParser->avctx());
     }
 
+    connect(m_mediaParser, &QAVPlayer::errorOccurred, this, [this](QAVPlayer::Error, const QString &errorString) {
+        m_parsingError = errorString;
+    });
+
     if(attachment.isEmpty()) {
 
         QList<QString> filters;
@@ -2685,6 +2689,11 @@ void FileInformation::handleAutoUpload()
 bool FileInformation::parsed() const
 {
     return m_parsed;
+}
+
+QString FileInformation::parsingError() const
+{
+    return m_parsingError;
 }
 
 void FileInformation::setExportFilters(const activefilters &exportFilters)
