@@ -1014,7 +1014,11 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
                     auto yaxis = std::get<2>(activePanels[panelTitle]);
                     auto legend = std::get<3>(activePanels[panelTitle]);
 
-                    auto f = filter + QString(" [panel_%1]").arg(m_panelMetadata.size());
+                    // With all audio tracks, the panel of an audio stream gets only the frames of this stream
+                    QString input;
+                    if(allTracks && streamType == AVMEDIA_TYPE_AUDIO && streamStat->streamIndex >= 0)
+                        input = QString("[0:%1] ").arg(streamStat->streamIndex);
+                    auto f = input + filter + QString(" [panel_%1]").arg(m_panelMetadata.size());
                     qDebug() << "f: " << f;
                     filters.append(f);
 
