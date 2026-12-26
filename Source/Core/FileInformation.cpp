@@ -1026,6 +1026,7 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
                     metadata["panel_type"] = panelType == 0 ? "video" : "audio";
 
                     m_panelMetadata.append(metadata);
+                    m_panelStreams.append(streamType == AVMEDIA_TYPE_VIDEO ? streamStat->streamIndex : -1);
 
                     // qDebug() << "added output" << output << streamIndex << output->Title.c_str() << "streamType: " << streamType << "filter: " << filter;
 
@@ -1086,7 +1087,9 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
                     while(m_panelFrames.size() <= index)
                         m_panelFrames.append(QVector<QAVVideoFrame>());
 
-                    m_panelFrames[index].append(frame);
+                    // The filter of the panel of a video stream is applied to the frames of all the video streams
+                    if(index >= m_panelStreams.size() || m_panelStreams[index] < 0 || m_panelStreams[index] == frame.stream().index())
+                        m_panelFrames[index].append(frame);
 
                     qDebug() << "panel frame pts: " << frame.frame()->pts;
                     qDebug() << "m_panelFrames[index]: " << m_panelFrames[index].size() << index << indexString;

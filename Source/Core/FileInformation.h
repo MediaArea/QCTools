@@ -259,6 +259,7 @@ private:
     QMap<std::string, QVector<int>> m_panelOutputsByTitle;
     QVector<std::map<std::string, std::string>> m_panelMetadata;
     QVector<QVector<QAVVideoFrame>> m_panelFrames;
+    QVector<int> m_panelStreams; // Index of the video stream of each panel, -1 if it is not the panel of a video stream
 
     std::vector<QAVVideoFrame> m_thumbnails_frames;
 
