@@ -377,7 +377,7 @@ void FilesList::Update()
     for (size_t Files_Pos=0; Files_Pos<Main->Files.size(); Files_Pos++)
     {
         QTableWidgetItem* Item=item((int)Files_Pos, 0);
-        if (!Item || Item->text()!="100%")
+        if (!Item || (Item->text()!="100%" && Item->text()!="Failed"))
             Update(Files_Pos);
     }
 
@@ -395,7 +395,10 @@ void FilesList::Update(size_t Files_Pos)
     }
 
     std::stringstream Message;
-    Message<<(int)(Stats->State_Get()*100)<<"%";
+    if (Main->Files[Files_Pos]->parsingFailed())
+        Message<<"Failed";
+    else
+        Message<<(int)(Stats->State_Get()*100)<<"%";
     setItem((int)Files_Pos, Col_Processed, new QTableWidgetItem(QString::fromStdString(Message.str())));
     
     // Stats

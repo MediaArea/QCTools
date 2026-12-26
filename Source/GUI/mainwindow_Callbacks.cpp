@@ -109,6 +109,20 @@ void MainWindow::TimeOut ()
                 StatusBar->showMessage((Message.str()+Message_Total.str()).c_str());
             QTimer::singleShot(250, this, SLOT(TimeOut()));
         }
+        else if(Files[getFilesCurrentPos()]->parsingFailed())
+        {
+            qDebug() << "parsing failed.... ";
+
+            std::string Message="Parsing failed";
+            QString Error=Files[getFilesCurrentPos()]->parsingError();
+            if (!Error.isEmpty())
+                Message+=": "+Error.toStdString();
+            QStatusBar* StatusBar=statusBar();
+            if (StatusBar)
+                StatusBar->showMessage((Message+Message_Total.str()).c_str());
+            if (Files_Completed != Files.size())
+                QTimer::singleShot(250, this, SLOT(TimeOut()));
+        }
         else if(!Files[getFilesCurrentPos()]->parsed())
         {
             qDebug() << "parsing.... ";

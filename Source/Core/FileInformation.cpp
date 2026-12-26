@@ -628,6 +628,7 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
 	streamsStats(NULL),
     formatStats(NULL),
     m_parsed(false),
+    m_parsingFailed(false),
     m_autoCheckFileUploaded(true),
     m_autoUpload(true),
     m_hasStats(false),
@@ -957,9 +958,11 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
         formatStats = new FormatStats(m_mediaParser->avctx());
     }
 
+    // In the thread of the player, so that the error is known when the parsing is seen as failed
     connect(m_mediaParser, &QAVPlayer::errorOccurred, this, [this](QAVPlayer::Error, const QString &errorString) {
+        QMutexLocker locker(&m_parsingErrorMutex);
         m_parsingError = errorString;
-    });
+    }, Qt::DirectConnection);
 
     if(attachment.isEmpty()) {
 
@@ -1118,7 +1121,13 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
             }
             else if(status == QAVPlayer::InvalidMedia)
             {
-                m_parsed = true;
+                m_parsingFailed = true;
+
+                // The parsing is finished with the frames already parsed, it is not waited for nor started again
+                for (size_t Pos=0; Pos<Stats.size(); Pos++)
+                    if (Stats[Pos])
+                        Stats[Pos]->StatsFinish();
+
                 Q_EMIT parsingCompleted(false);
             }
         });
@@ -2691,8 +2700,14 @@ bool FileInformation::parsed() const
     return m_parsed;
 }
 
+bool FileInformation::parsingFailed() const
+{
+    return m_parsingFailed;
+}
+
 QString FileInformation::parsingError() const
 {
+    QMutexLocker locker(&m_parsingErrorMutex);
     return m_parsingError;
 }
 

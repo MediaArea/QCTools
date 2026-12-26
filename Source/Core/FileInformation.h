@@ -16,6 +16,7 @@
 #include <string>
 
 #include <QThread>
+#include <QMutex>
 #include <QFile>
 #include <QSharedPointer>
 #include <QFileInfo>
@@ -193,6 +194,7 @@ public:
     int index() const;
     void setIndex(int value);
     bool parsed() const;
+    bool parsingFailed() const; // The parsing is stopped by an error, parsed() is then false
     QString parsingError() const; // Empty if the parsing is not stopped by an error
 
     void setExportFilters(const activefilters& exportFilters);
@@ -247,7 +249,9 @@ private:
     int m_index;
     QString m_exportFileName;
     std::atomic<bool> m_parsed;
+    std::atomic<bool> m_parsingFailed;
     QString m_parsingError;
+    mutable QMutex m_parsingErrorMutex;
 
     bool m_autoCheckFileUploaded;
     bool m_autoUpload;

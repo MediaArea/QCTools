@@ -737,7 +737,6 @@ int Cli::exec(QCoreApplication &a)
         QObject::connect(&progressTimer, SIGNAL(timeout()), this, SLOT(updateParsingProgress()));
         progressTimer.start(500);
 
-        // parsed() is also true when the parsing is stopped by an error
         bool parsingSucceeded = false;
         auto parsingCompleted = QObject::connect(info.get(), &FileInformation::parsingCompleted, &a, [&](bool success) {
             parsingSucceeded = success;

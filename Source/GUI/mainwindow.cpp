@@ -843,14 +843,20 @@ void MainWindow::updateExportActions()
 
 void MainWindow::updateExportAllAction()
 {
-    bool allParsedOrHaveStats = !Files.empty();
+    // A file whose parsing failed is not exported and does not prevent the export of the other ones
+    bool allParsedOrHaveStats = true;
+    bool hasFileToExport = false;
     for(auto i = 0; i < Files.size(); ++i) {
         bool parsedOrHasStats = Files[i]->parsed() || Files[i]->hasStats();
-        if(!parsedOrHasStats) {
-            allParsedOrHaveStats = parsedOrHasStats;
+        if(parsedOrHasStats)
+            hasFileToExport = true;
+        else if(!Files[i]->parsingFailed()) {
+            allParsedOrHaveStats = false;
             break;
         }
     }
+    if(!hasFileToExport)
+        allParsedOrHaveStats = false;
 
 #ifndef MACSTORE
     ui->actionExport_XmlGz_SidecarAll->setEnabled(allParsedOrHaveStats);
