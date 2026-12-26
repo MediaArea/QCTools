@@ -262,6 +262,9 @@ private:
     QString replaceFilterTokens(const QString& filterString);
 
 private:
+    qint64 firstTimeStampMs();
+    qint64 playerPosition(); // Position of the player, as a time of the stats
+    void seekPlayer(qint64 ms); // ms is a time of the stats
     qint64 frameToMs(int frame);
     int msToFrame(qint64 ms);
 

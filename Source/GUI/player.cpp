@@ -20,6 +20,7 @@
 #include "SelectionArea.h"
 #include <float.h>
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 
 extern "C" {
@@ -434,7 +435,7 @@ void Player::playPaused(qint64 ms)
 
     ui->playerSlider->setDisabled(true);
 
-    m_player->seek(ms);
+    seekPlayer(ms);
     m_player->pause();
 
     ui->playerSlider->setDisabled(false);
@@ -529,7 +530,7 @@ void Player::setFile(FileInformation *fileInfo)
         m_mute = true;
 
         auto ms = frameToMs(m_fileInformation->Frames_Pos_Get());
-        if(ms != m_player->position())
+        if(ms != playerPosition())
         {
             qDebug() << "seeking to " << ms;
             waiter.wait([this, ms]() {
@@ -545,7 +546,7 @@ void Player::setFile(FileInformation *fileInfo)
         connect(m_fileInformation, &FileInformation::positionChanged, this, &Player::handleFileInformationPositionChanges);
 
         // Keep label/slider aligned with the exact frame requested by the caller.
-        ui->playerSlider->setValue(int(m_player->position()));
+        ui->playerSlider->setValue(int(playerPosition()));
         updateInfoLabels();
 
         m_ignorePositionChanges = false;
@@ -554,7 +555,7 @@ void Player::setFile(FileInformation *fileInfo)
         m_fileInformation = fileInfo;
 
         auto ms = frameToMs(m_fileInformation->Frames_Pos_Get());
-        if(ms != m_player->position()) {
+        if(ms != playerPosition()) {
             SignalWaiter waiter(m_player, "seeked(qint64)");
             waiter.wait([this, ms]() {
                 playPaused(ms);
@@ -563,7 +564,7 @@ void Player::setFile(FileInformation *fileInfo)
             m_player->pause();
         }
 
-        ui->playerSlider->setValue(int(m_player->position()));
+        ui->playerSlider->setValue(int(playerPosition()));
         updateInfoLabels();
     }
 }
@@ -597,7 +598,7 @@ void Player::seekBySlider(int value)
 
     qDebug() << "seek to: " << value;
 
-    m_player->seek(newValue);
+    seekPlayer(newValue);
 }
 
 void Player::seekBySlider()
@@ -708,7 +709,7 @@ void Player::updateSlider(qint64 value)
     if(m_ignorePositionChanges || !m_fileInformation)
         return;
 
-    auto displayPosition = m_player->position();
+    auto displayPosition = playerPosition();
     value = displayPosition;
 
     auto newValue = value;
@@ -720,7 +721,7 @@ void Player::updateSlider(qint64 value)
 
     ui->playerSlider->setValue(newValue);
 
-    auto position = m_player->position();
+    auto position = playerPosition();
     auto framePos = msToFrame(position);
 
     m_seekOnFileInformationPositionChange = false;
@@ -748,7 +749,7 @@ void Player::updateSlider(qint64 value)
 
 void Player::updateSlider()
 {
-    updateSlider(m_player->position());
+    updateSlider(playerPosition());
 }
 
 void Player::updateVideoOutputSize()
@@ -1076,13 +1077,13 @@ void Player::handleFileInformationPositionChanges()
 
         auto ms = frameToMs(m_fileInformation->Frames_Pos_Get());
 
-        if(ms != m_player->position())
+        if(ms != playerPosition())
         {
             m_ignorePositionChanges = true;
 
             // ScopedMute mute(m_player);
 
-            m_player->seek(qint64(ms));
+            seekPlayer(qint64(ms));
             m_ignorePositionChanges = false;
             ui->playerSlider->setValue(ms);
         }
@@ -1370,6 +1371,49 @@ QString Player::replaceFilterTokens(const QString &filterString)
     return str;
 }
 
+// The player uses the time stamps of the frames, the stats use times relative to the first time stamp
+qint64 Player::firstTimeStampMs()
+{
+    if(m_fileInformation)
+    {
+        CommonStats* stat = m_fileInformation->ReferenceStat();
+        if(stat && stat->FirstTimeStamp != DBL_MAX)
+            return qint64(std::floor(stat->FirstTimeStamp * 1000.0));
+    }
+
+    return 0;
+}
+
+qint64 Player::playerPosition()
+{
+    auto position = m_player->position();
+
+    // At the end of the media the player gives its duration, which is not a time stamp
+    if(m_player->mediaStatus() == QAVPlayer::EndOfMedia && position == m_player->duration())
+        return position;
+
+    return position - firstTimeStampMs();
+}
+
+void Player::seekPlayer(qint64 ms)
+{
+    // The first frame is at the start of the media, whatever its time stamp
+    qint64 position = 0;
+    if(ms > 0)
+    {
+        position = ms + firstTimeStampMs();
+
+        // The player refuses a position after its duration, and a negative one is relative to the end
+        auto duration = m_player->duration();
+        if(duration > 0 && position > duration)
+            position = duration;
+        if(position < 0)
+            position = 0;
+    }
+
+    m_player->seek(position);
+}
+
 qint64 Player::frameToMs(int frame)
 {
     if(m_fileInformation)
@@ -1448,7 +1492,7 @@ void Player::on_goToStart_pushButton_clicked()
     qDebug() << "go to start... " << m_player->position();
     SignalWaiter waiter(m_player, "seeked(qint64)");
     waiter.wait([&]() {
-        m_player->seek(0);
+        seekPlayer(0);
     });
     qDebug() << "go to start... done. " << m_player->position();
     m_player->specifyPosition(m_player->position());
@@ -1459,7 +1503,7 @@ void Player::on_goToEnd_pushButton_clicked()
     qDebug() << "go to end... " << m_player->position();
     SignalWaiter waiter(m_player, "seeked(qint64)");
     waiter.wait([&]() {
-        m_player->seek(m_player->duration());
+        seekPlayer(m_player->duration());
     });
     qDebug() << "go to end... done. " << m_player->position();
     m_player->specifyPosition(m_player->position());
@@ -1515,7 +1559,7 @@ void Player::on_goToTime_lineEdit_returnPressed()
     ui->plainTextEdit->clear();
     ui->plainTextEdit->appendPlainText(QString("*** go to: %1 ***").arg(ms));
 
-    m_player->seek(ms);
+    seekPlayer(ms);
 }
 
 void Player::on_export_pushButton_clicked()
