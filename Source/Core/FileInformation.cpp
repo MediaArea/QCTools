@@ -1741,6 +1741,13 @@ void FileInformation::makeMkvReport(QString exportFileName, QByteArray attachmen
             panelSource.metadata = streamMetadata;
             panelSource.width = panelSize().width();
             panelSource.height = panelSize().height();
+            if(panelOutputIndex < m_panelStreams.size() && m_panelStreams[panelOutputIndex] >= 0) {
+                // The height of the panel of a video stream is the height of this stream
+                for(auto& stream : m_mediaParser->currentVideoStreams()) {
+                    if(stream.index() == m_panelStreams[panelOutputIndex])
+                        panelSource.height = stream.stream()->codecpar->height;
+                }
+            }
 
             // 2do: take related stream instead of first one
             auto timeBase = streamsStats->getReferenceStream() ? QString::fromStdString(streamsStats->getReferenceStream()->getTime_base()) : QString("1/25");
