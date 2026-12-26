@@ -920,7 +920,7 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
         size_t AudioPos=0;
 
         for( auto streamIt = orderedStreams.begin(); streamIt != orderedStreams.end(); ++streamIt) {
-            auto Duration = 0;
+            double Duration = 0; // In seconds
             auto FrameCount = (*streamIt)->stream()->nb_frames;
             if ((*streamIt)->stream()->duration != AV_NOPTS_VALUE)
                 Duration= ((double)(*streamIt)->stream()->duration)*(*streamIt)->stream()->time_base.num/(*streamIt)->stream()->time_base.den;
@@ -930,8 +930,8 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
                 Duration=((double) m_mediaParser->avctx()->duration)/AV_TIME_BASE;
 
             // If frame count is not known, estimating it
-            if (FrameCount==0 && (*streamIt)->stream()->avg_frame_rate.num && (*streamIt)->stream()->avg_frame_rate.den && Duration)
-                FrameCount=Duration*(*streamIt)->stream()->avg_frame_rate.num/(*streamIt)->stream()->avg_frame_rate.den;
+            if (FrameCount==0 && (*streamIt)->stream()->avg_frame_rate.num && (*streamIt)->stream()->avg_frame_rate.den && Duration>0)
+                FrameCount=std::llround(Duration*(*streamIt)->stream()->avg_frame_rate.num/(*streamIt)->stream()->avg_frame_rate.den);
             if (FrameCount==0
                 && (((*streamIt)->stream()->time_base.num==1 && (*streamIt)->stream()->time_base.den>=24 && (*streamIt)->stream()->time_base.den<=60)
                     || ((*streamIt)->stream()->time_base.num==1001 && (*streamIt)->stream()->time_base.den>=24000 && (*streamIt)->stream()->time_base.den<=60000)))
