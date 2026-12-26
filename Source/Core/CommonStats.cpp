@@ -620,6 +620,7 @@ void CommonStats::Data_Reserve(size_t NewValue)
         memset(&additionalIntStats[j][Data_Reserved_Old], 0x00, diff * sizeof(int));
         delete[] additionalIntStats_Old[j];
     }
+    delete[] additionalIntStats_Old;
 
     auto numberOfDoubleValues = lastStatsIndexByValueType[StatsValueInfo::Double];
     additionalDoubleStats = new double*[numberOfDoubleValues];
@@ -630,6 +631,7 @@ void CommonStats::Data_Reserve(size_t NewValue)
         memset(&additionalDoubleStats[j][Data_Reserved_Old], 0x00, diff * sizeof(double));
         delete[] additionalDoubleStats_Old[j];
     }
+    delete[] additionalDoubleStats_Old;
 
     auto numberOfStringValues = lastStatsIndexByValueType[StatsValueInfo::String];
     additionalStringStats = new char**[numberOfStringValues];
@@ -640,12 +642,14 @@ void CommonStats::Data_Reserve(size_t NewValue)
         memset(&additionalStringStats[j][Data_Reserved_Old], 0x00, diff * sizeof(char*));
         delete[] additionalStringStats_Old[j];
     }
+    delete[] additionalStringStats_Old;
 
     delete[] x_Old;
     delete[] y_Old;
     delete[] durations_Old;
     delete[] key_frames_Old;
     delete[] pkt_pos_Old;
+    delete[] pkt_pts_Old;
     delete[] pkt_size_Old;
     delete[] pix_fmt_Old;
     delete[] pict_type_char_Old;
