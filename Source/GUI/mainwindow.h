@@ -222,6 +222,7 @@ private Q_SLOTS:
     void updateConnectionIndicator();
     void updateSignalServerSettings();
 
+    void updateSignalServerStatus();
     void updateSignalServerCheckUploadedStatus();
     void updateSignalServerUploadStatus();
     void updateSignalServerUploadProgress(qint64, qint64);

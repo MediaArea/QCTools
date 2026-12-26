@@ -734,6 +734,17 @@ QPixmap signalServerCheckUploadedStatusToPixmap(FileInformation::SignalServerChe
     }
 }
 
+void MainWindow::updateSignalServerStatus()
+{
+    if(!isFileSelected() || getFilesCurrentPos() >= Files.size())
+        return;
+
+    if(Files[getFilesCurrentPos()]->signalServerUploadStatus() == FileInformation::Idle)
+        updateSignalServerCheckUploadedStatus();
+    else
+        updateSignalServerUploadStatus();
+}
+
 void MainWindow::updateSignalServerCheckUploadedStatus()
 {
     const QMetaObject &mo = FileInformation::staticMetaObject;
@@ -1003,6 +1014,7 @@ void MainWindow::setFilesCurrentPos(const size_t &value)
 
     ui->actionReveal_file_location->setEnabled(isFileSelected());
     ui->actionFiltersLayout->setEnabled(isFileSelected());
+    updateSignalServerStatus();
 }
 
 bool MainWindow::isFileSelected() const

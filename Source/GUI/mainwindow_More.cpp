@@ -95,6 +95,7 @@ void MainWindow::closeFile()
         // The current file is another one
         updateExportActions();
         updateExportAllAction();
+        updateSignalServerStatus();
 
         TimeOut();
     }
@@ -508,6 +509,20 @@ void MainWindow::addFile(const QString &FileName)
     connect(Temp, SIGNAL(parsingCompleted(bool)), this, SLOT(updateExportActions())); // Of the current file, whatever the way it is selected
     connect(Temp, SIGNAL(parsingCompleted(bool)), this, SLOT(updateExportAllAction()));
 
+    // Signal server status of the current file, whatever the way it is selected
+    connect(Temp, &FileInformation::signalServerCheckUploadedStatusChanged, this, [this, Temp] {
+        if(Temp == getCurrenFileInformation())
+            updateSignalServerCheckUploadedStatus();
+    });
+    connect(Temp, &FileInformation::signalServerUploadStatusChanged, this, [this, Temp] {
+        if(Temp == getCurrenFileInformation())
+            updateSignalServerUploadStatus();
+    });
+    connect(Temp, &FileInformation::signalServerUploadProgressChanged, this, [this, Temp](qint64 value, qint64 total) {
+        if(Temp == getCurrenFileInformation())
+            updateSignalServerUploadProgress(value, total);
+    });
+
     Temp->setIndex(Files.size());
     Temp->setExportFilters(Prefs->ActiveFilters);
 
@@ -559,33 +574,6 @@ void MainWindow::selectFile(int NewFilePos)
     updateExportActions();
     updateExportAllAction();
 
-    for(int i = 0; i < Files.size(); ++i)
-    {
-        FileInformation* file = Files[i];
-
-        if(i == getFilesCurrentPos()) {
-            connect(file, SIGNAL(signalServerCheckUploadedStatusChanged()), this, SLOT(updateSignalServerCheckUploadedStatus()));
-            connect(file, SIGNAL(signalServerUploadStatusChanged()), this, SLOT(updateSignalServerUploadStatus()));
-            connect(file, SIGNAL(signalServerUploadProgressChanged(qint64, qint64)), this, SLOT(updateSignalServerUploadProgress(qint64, qint64)));
-        } else {
-            disconnect(file, SIGNAL(signalServerCheckUploadedStatusChanged()), this, SLOT(updateSignalServerCheckUploadedStatus()));
-            disconnect(file, SIGNAL(signalServerUploadStatusChanged()), this, SLOT(updateSignalServerUploadStatus()));
-            disconnect(file, SIGNAL(signalServerUploadProgressChanged(qint64, qint64)), this, SLOT(updateSignalServerUploadProgress(qint64, qint64)));
-        }
-    }
-
-    if(!Files.empty() && isFileSelected())
-    {
-        FileInformation* file = Files[getFilesCurrentPos()];
-        if(file->signalServerUploadStatus() == FileInformation::Idle)
-        {
-            updateSignalServerCheckUploadedStatus();
-        }
-        else
-        {
-            updateSignalServerUploadStatus();
-        }
-    }
 }
 
 //---------------------------------------------------------------------------
