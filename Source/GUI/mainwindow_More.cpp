@@ -92,6 +92,10 @@ void MainWindow::closeFile()
         else
             setFilesCurrentPos(getFilesCurrentPos()<Files.size()?getFilesCurrentPos():getFilesCurrentPos()-1);
 
+        // The current file is another one
+        updateExportActions();
+        updateExportAllAction();
+
         TimeOut();
     }
 }
@@ -501,6 +505,7 @@ void MainWindow::addFile(const QString &FileName)
     }
 
     connect(Temp, SIGNAL(positionChanged()), this, SLOT(Update()), Qt::DirectConnection); // direct connection is required here to get Update called from separate thread
+    connect(Temp, SIGNAL(parsingCompleted(bool)), this, SLOT(updateExportActions())); // Of the current file, whatever the way it is selected
     connect(Temp, SIGNAL(parsingCompleted(bool)), this, SLOT(updateExportAllAction()));
 
     Temp->setIndex(Files.size());
@@ -562,12 +567,10 @@ void MainWindow::selectFile(int NewFilePos)
             connect(file, SIGNAL(signalServerCheckUploadedStatusChanged()), this, SLOT(updateSignalServerCheckUploadedStatus()));
             connect(file, SIGNAL(signalServerUploadStatusChanged()), this, SLOT(updateSignalServerUploadStatus()));
             connect(file, SIGNAL(signalServerUploadProgressChanged(qint64, qint64)), this, SLOT(updateSignalServerUploadProgress(qint64, qint64)));
-            connect(file, SIGNAL(parsingCompleted(bool)), this, SLOT(updateExportActions()));
         } else {
             disconnect(file, SIGNAL(signalServerCheckUploadedStatusChanged()), this, SLOT(updateSignalServerCheckUploadedStatus()));
             disconnect(file, SIGNAL(signalServerUploadStatusChanged()), this, SLOT(updateSignalServerUploadStatus()));
             disconnect(file, SIGNAL(signalServerUploadProgressChanged(qint64, qint64)), this, SLOT(updateSignalServerUploadProgress(qint64, qint64)));
-            disconnect(file, SIGNAL(parsingCompleted(bool)), this, SLOT(updateExportActions()));
         }
     }
 
