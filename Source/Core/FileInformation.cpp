@@ -1142,7 +1142,7 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
             auto it = m_panelOutputsByTitle.find(title);
             if(it != m_panelOutputsByTitle.end())
             {
-                it.value().append(i);
+                it.value().append(i - 1);
             } else {
                 m_panelOutputsByTitle[title] = QVector<int> { i - 1 };
             }
