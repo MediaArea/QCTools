@@ -1093,7 +1093,10 @@ FileInformation::FileInformation (SignalServer* signalServer, const QString &Fil
                 }
                 else if(frame.filterName() == thumbnails)
                 {
-                    m_thumbnails_frames.push_back(frame);
+                    // One thumbnail per frame of the reference stream, the other video streams are filtered too
+                    auto reference = ReferenceStat();
+                    if(!reference || reference->Type_Get() != Type_Video || reference->streamIndex == frame.stream().index())
+                        m_thumbnails_frames.push_back(frame);
                 }
             },
             //Qt::QueuedConnection
