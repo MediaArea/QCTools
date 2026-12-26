@@ -2292,7 +2292,7 @@ QString FileInformation::Frame_Type_Get(size_t Stats_Pos, size_t frameIndex) con
         else
             frameType = QString("%1").arg(Stats[Stats_Pos]->pict_type_char[Frames_Pos]);
     } else {
-        if(frameIndex <= Stats[Stats_Pos]->x_Current_Max)
+        if(frameIndex < Stats[Stats_Pos]->x_Current_Max)
             frameType = QString("%1").arg(Stats[Stats_Pos]->pict_type_char[frameIndex]);
     }
 
