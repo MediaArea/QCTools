@@ -1447,6 +1447,7 @@ struct Output {
     int Height = { 0 };
     int timeBaseNum = { 0 };
     int timeBaseDen = { 0 };
+    int64_t LastPts = { AV_NOPTS_VALUE }; // Time stamp of the last picture given to the encoder
 
     ~Output() {
         if (Output_CodecContext)
@@ -1570,6 +1571,25 @@ struct Output {
 
             return outPacket;
         }
+
+        // The encoder refuses a picture whose time stamp is not after the one of the previous picture,
+        // e.g. when the time stamps of the source restart
+        if (LastPts != AV_NOPTS_VALUE && (Frame->pts == AV_NOPTS_VALUE || Frame->pts <= LastPts))
+        {
+            struct ClonedFrameDeleter {
+                static void free(AVFrame* frame) {
+                    av_frame_free(&frame);
+                }
+            };
+
+            auto clonedFrame = AVFramePtr(av_frame_clone(Frame.get()), ClonedFrameDeleter::free); // The frame of the caller is not changed
+            if (clonedFrame)
+            {
+                clonedFrame->pts = LastPts + 1;
+                Frame = clonedFrame;
+            }
+        }
+        LastPts = Frame->pts;
 
         int got_packet=0;
         int result = avcodec_send_frame(Output_CodecContext, Frame.get());
